@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Mario Platformer - 8 Karakter, Pet & 100+ Babak</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        :root {
+            --bg-dark: #0b101b;
+            --panel: #131b2e;
+            --panel-2: #19243d;
+            --border: rgba(255, 255, 255, 0.13);
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #facc15;
+            --accent-2: #fb923c;
+            --ok: #4ade80;
+            --danger: #f87171;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 15% 10%, rgba(250, 204, 21, 0.12), transparent 35%),
+                radial-gradient(circle at 85% 0%, rgba(56, 189, 248, 0.14), transparent 40%),
+                var(--bg-dark);
+            color: var(--text);
+            font-family: "Segoe UI", Arial, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .game-shell {
+            width: 840px;
+            max-width: 100%;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 14px;
+            box-shadow: 0 26px 70px rgba(0, 0, 0, 0.6);
+        }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand-badge {
+            width: 14px;
+            height: 14px;
+            border-radius: 4px;
+            background: linear-gradient(135deg, #ef4444, var(--accent));
+            box-shadow: 0 0 14px rgba(250, 204, 21, 0.5);
+        }
+        h2 {
+            margin: 0;
+            font-size: 18px;
+            letter-spacing: 0.2px;
+        }
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .player-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 13px;
+        }
+        .save-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--ok);
+        }
+        .btn {
+            border: none;
+            border-radius: 10px;
+            padding: 9px 14px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.09);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #0f172a;
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #fff;
+        }
+        .stage-wrap {
+            position: relative;
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            background: #5c94fc;
+        }
+        .instructions {
+            margin-top: 10px;
+            font-size: 12.5px;
+            color: #cbd5e1;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .kbd {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            font-family: monospace;
+            font-size: 11.5px;
+            color: var(--accent);
+        }
+
+        .login-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(6, 10, 18, 0.86);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 20;
+        }
+        .login-overlay.hidden {
+            display: none;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 740px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+            display: grid;
+            grid-template-columns: 1.25fr 0.85fr;
+            gap: 20px;
+            align-items: start;
+        }
+        @media (max-width: 680px) {
+            .login-card {
+                grid-template-columns: 1fr;
+            }
+        }
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--accent);
+            background: rgba(250, 204, 21, 0.12);
+            border: 1px solid rgba(250, 204, 21, 0.28);
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+        .login-card h3 {
+            margin: 0 0 6px;
+            font-size: 22px;
+            color: #ffffff;
+        }
+        .login-sub {
+            margin: 0 0 14px;
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+        .field-label {
+            display: block;
+            font-size: 12px;
+            color: #cbd5e1;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        .input-group {
+            display: flex;
+            gap: 8px;
+        }
+        .login-input {
+            flex: 1;
+            padding: 11px 14px;
+            border-radius: 11px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.35);
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+        }
+        .login-input:focus {
+            border-color: var(--accent);
+        }
+        .profile-status {
+            margin-top: 9px;
+            font-size: 12px;
+            min-height: 18px;
+            color: #93c5fd;
+        }
+        .saved-profiles {
+            margin-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.09);
+            padding-top: 12px;
+        }
+        .saved-title {
+            font-size: 11.5px;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+        .profile-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .profile-chip-wrap {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .profile-chip-wrap:hover {
+            border-color: var(--accent);
+        }
+        .profile-chip {
+            border: none;
+            background: transparent;
+            color: var(--text);
+            padding: 6px 8px 6px 12px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .profile-chip:hover {
+            background: rgba(250, 204, 21, 0.14);
+        }
+        .profile-delete-btn {
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: bold;
+            padding: 6px 10px 6px 6px;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .profile-delete-btn:hover {
+            background: rgba(248, 113, 113, 0.22);
+            color: var(--danger);
+        }
+
+        .preview-card {
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .preview-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .avatar-box {
+            height: 112px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            background: #3b82f6;
+        }
+        .avatar-box canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .preview-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .preview-nav-btn {
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text);
+            border-radius: 8px;
+            padding: 4px 9px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .preview-nav-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        .preview-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .preview-char {
+            font-size: 12px;
+            color: var(--accent);
+            margin-top: 2px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .stat-box {
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 8px;
+            text-align: center;
+        }
+        .stat-val {
+            font-size: 15px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .stat-lbl {
+            font-size: 10.5px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .confirm-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 7, 18, 0.72);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 40;
+        }
+        .confirm-overlay.open {
+            display: flex;
+        }
+        .confirm-modal {
+            width: 100%;
+            max-width: 390px;
+            background: var(--panel);
+            border: 2px solid rgba(248, 113, 113, 0.65);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+        }
+        .confirm-modal h4 {
+            margin: 0 0 8px;
+            font-size: 17px;
+            color: #fff;
+        }
+        .confirm-modal p {
+            margin: 0 0 18px;
+            font-size: 13.5px;
+            color: #cbd5e1;
+            line-height: 1.5;
+        }
+        .confirm-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-shell">
+        <div class="topbar">
+            <div class="brand">
+                <span class="brand-badge"></span>
+                <h2>Mini Mario Platformer</h2>
+            </div>
+            <div class="topbar-right">
+                <div class="player-pill">
+                    <span class="save-dot" title="Tersimpan otomatis"></span>
+                    <span>Pemain: <strong id="activePlayerLabel">-</strong></span>
+                </div>
+                <button id="switchPlayerBtn" class="btn btn-secondary" type="button">Ganti Pemain</button>
+            </div>
+        </div>
+
+        <div class="stage-wrap">
+            <canvas id="gameCanvas" width="800" height="400"></canvas>
+        </div>
+
+        <div class="instructions">
+            <span>Gerak <span class="kbd">A/D</span> <span class="kbd">◀/▶</span> • Lompat/Renang <span class="kbd">Spasi</span> • Tembak <span class="kbd">F</span></span>
+            <span>Toko <span class="kbd">T</span> • Tab Toko <span class="kbd">Q</span> • Audio <span class="kbd">M</span> • Ulang <span class="kbd">R</span></span>
+        </div>
+    </div>
+
+    <div id="loginOverlay" class="login-overlay">
+        <form id="loginForm" class="login-card" novalidate>
+            <div>
+                <div class="eyebrow">Profil Lokal • Auto-Save</div>
+                <h3>Masuk ke Arcade</h3>
+                <p class="login-sub">
+                    Ketik nama pemain untuk memuat progres tersimpan atau membuat profil baru.
+                </p>
+
+                <label class="field-label" for="playerNameInput">Nama Pemain</label>
+                <div class="input-group">
+                    <input id="playerNameInput" class="login-input" type="text" maxlength="20" placeholder="Contoh: Yua" autocomplete="off" />
+                    <button id="startBtn" class="btn btn-primary" type="submit">Mulai</button>
+                </div>
+                <div id="profileStatus" class="profile-status"></div>
+
+                <div id="savedProfilesWrap" class="saved-profiles" style="display:none;">
+                    <div class="saved-title">Profil tersimpan (klik untuk masuk, × untuk hapus):</div>
+                    <div id="profileChips" class="profile-chips"></div>
+                </div>
+            </div>
+
+            <aside class="preview-card" aria-label="Preview Profil">
+                <div class="preview-header">
+                    <span>Preview Karakter</span>
+                    <span id="previewBadge">BARU</span>
+                </div>
+                <div class="avatar-box">
+                    <canvas id="previewCanvas" width="160" height="112"></canvas>
+                </div>
+                <div class="preview-meta-row">
+                    <div>
+                        <div id="previewName" class="preview-name">Pemain Baru</div>
+                        <div id="previewChar" class="preview-char">Merah (Klasik)</div>
+                    </div>
+                    <div style="display:flex; gap:4px;">
+                        <button id="prevCharBtn" class="preview-nav-btn" type="button" title="Intip karakter sebelumnya">◀</button>
+                        <button id="nextCharBtn" class="preview-nav-btn" type="button" title="Intip karakter berikutnya">▶</button>
+                    </div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div id="previewPoints" class="stat-val">0</div>
+                        <div class="stat-lbl">Poin</div>
+                    </div>
+                    <div class="stat-box">
+                        <div id="previewLevel" class="stat-val">1</div>
+                        <div class="stat-lbl">Babak</div>
+                    </div>
+                    <div class="stat-box">
+                        <div id="previewChars" class="stat-val">1/8</div>
+                        <div class="stat-lbl">Karakter</div>
+                    </div>
+                </div>
+            </aside>
+        </form>
+    </div>
+
+    <div id="confirmOverlay" class="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="confirm-modal">
+            <h4 id="confirmTitle">Hapus Profil?</h4>
+            <p id="confirmMessage">Hapus profil beserta poin dan karakternya?</p>
+            <div class="confirm-actions">
+                <button id="cancelDeleteBtn" class="btn btn-secondary" type="button">Batal</button>
+                <button id="confirmDeleteBtn" class="btn btn-danger" type="button">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
